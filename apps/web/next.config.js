@@ -2,6 +2,9 @@
 const nextConfig = {
   reactStrictMode: true,
   output: 'standalone',
+  // Migrations run on server start (instrumentation.ts); ship the SQL files with the
+  // serverless functions too, so a Vercel deployment can apply them.
+  outputFileTracingIncludes: { '/**': ['./drizzle/**/*'] },
   async redirects() {
     // Earlier versions used /dashboard/agents/...; keep old bookmarks working.
     return [

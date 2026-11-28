@@ -14,11 +14,12 @@ import {
 } from '@livekit/components-react';
 import { DisconnectReason, Track, type AudioCaptureOptions } from 'livekit-client';
 import { MessageSquareText } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Avatar, Badge, Spinner } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import type { ConnectionDetails, PublicAgent } from '@/lib/types';
 import styles from './DemoRoom.module.css';
+import { PerxonaAvatar } from './PerxonaAvatar';
 
 // Let the browser clean up the visitor's mic before it reaches the presenter:
 // fewer breaths, keyboard clicks and echoes of the presenter's own voice.
@@ -39,6 +40,8 @@ export function DemoRoom({
   /** `endedByPresenter` is true when the presenter hung up (closed the room). */
   onLeave: (endedByPresenter: boolean) => void;
 }) {
+  // While the Perxona avatar is live, the voice plays through its mouth instead.
+  const [avatarActive, setAvatarActive] = useState(false);
   return (
     <LiveKitRoom
       serverUrl={details.serverUrl}
@@ -50,8 +53,8 @@ export function DemoRoom({
       data-lk-theme="default"
       className={styles.room}
     >
-      <RoomAudioRenderer />
-      <Stage agent={agent} />
+      {!avatarActive && <RoomAudioRenderer />}
+      <Stage agent={agent} onAvatarActive={setAvatarActive} />
       <aside className={styles.sidebar}>
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>On the call</h2>
@@ -79,11 +82,18 @@ export function DemoRoom({
   );
 }
 
-function Stage({ agent }: { agent: PublicAgent }) {
+function Stage({
+  agent,
+  onAvatarActive,
+}: {
+  agent: PublicAgent;
+  onAvatarActive: (active: boolean) => void;
+}) {
   const screens = useTracks([Track.Source.ScreenShare], { onlySubscribed: true });
   const screen = screens.find((t) => !t.participant.isLocal);
   return (
     <section className={styles.stage}>
+      <PerxonaAvatar name={agent.presenterName} onActive={onAvatarActive} />
       {screen ? (
         <VideoTrack trackRef={screen} className={styles.screen} />
       ) : (

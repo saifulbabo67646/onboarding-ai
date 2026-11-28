@@ -174,3 +174,204 @@
     border-top: 1px solid var(--color-border);
   }
 }
+
+/* ── Perxona avatar: the presenter's face, docked over the shared screen ── */
+.stage {
+  position: relative;
+}
+
+.avatar {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  width: clamp(200px, 26%, 380px);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 2px solid transparent;
+  background: #0b0d12;
+  box-shadow: var(--shadow-lg);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.avatar[data-mood='Talking'] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px var(--color-accent-soft), var(--shadow-lg);
+}
+
+.avatar[data-mood='Listening'] {
+  border-color: #22c55e;
+}
+
+.avatar[data-mood='Thinking'] {
+  border-color: #f59e0b;
+}
+
+.avatarHost,
+.avatarCanvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.avatarLoading {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: var(--text-sm);
+  background: transparent;
+  border: 0;
+}
+
+button.avatarLoading {
+  cursor: pointer;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.avatarLabel {
+  position: absolute;
+  z-index: 4;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: white;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  backdrop-filter: blur(6px);
+}
+
+.avatarDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: avatarPulse 1.6s ease-in-out infinite;
+}
+
+.avatarMood {
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+@keyframes avatarPulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (max-width: 720px) {
+  .avatar {
+    width: 38%;
+  }
+}
+
+/* The avatar element lives at the end of <body> (see PerxonaAvatar) and is laid over
+   the .avatarHost placeholder with fixed positioning. */
+.avatarFloating {
+  position: fixed;
+  z-index: 3;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  pointer-events: none;
+}
+
+/* ── Face-to-face opening → screen share hand-off ──
+   The call opens with only the avatar, large and centred over a soft backdrop. When the
+   presenter shares the screen, the backdrop fades and the avatar glides to the corner
+   (.avatar). The avatar element itself (.avatarFloating) follows its placeholder with a
+   transition, which is what makes the move a glide instead of a jump. */
+.avatarBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(60% 70% at 50% 45%, rgba(99, 102, 241, 0.18), transparent 70%),
+    var(--color-bg-sunken);
+  transition: opacity 700ms ease;
+}
+
+.avatarBackdrop[data-hidden='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.avatar.avatarIntro {
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  top: 50%;
+  width: auto;
+  height: min(86%, 760px);
+  transform: translate(-50%, -50%);
+  border-radius: 24px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+}
+
+.avatarFloating {
+  transition:
+    left 750ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 750ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 750ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 750ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 750ms ease;
+}
+
+@media (max-width: 720px) {
+  .avatar.avatarIntro {
+    height: 70%;
+  }
+}
+
+/* Opening look: a full-body character standing on the stage, not a boxed card (works with a
+   transparent Perxona scene). In the corner she gets a dark "webcam" tile behind her. */
+.avatar {
+  background: radial-gradient(80% 70% at 50% 35%, #2a2f45, #0d0f16 75%);
+}
+
+.avatar.avatarIntro {
+  height: 96%;
+  aspect-ratio: 9 / 14;
+  background: transparent;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.avatar.avatarIntro .avatarLabel {
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  font-size: var(--text-sm);
+  padding: 6px 14px;
+}
+
+.avatarBackdrop {
+  background:
+    radial-gradient(50% 60% at 50% 55%, rgba(120, 130, 255, 0.10), transparent 70%),
+    #15161b;
+}
+
+/* Keep the shared screen fully hidden during the face-to-face opening, then fade it in. */
+.screen {
+  transition: opacity 700ms ease;
+}
+
+.stage:has(.avatarBackdrop[data-hidden='false']) .screen {
+  opacity: 0;
+}
+
+/* Once the screen is shared, reserve a column on the right for the avatar tile so it
+   never covers the shared screen (the screen scales down into the remaining space). */
+.stage:has(.avatarBackdrop[data-hidden='true']) {
+  padding-right: calc(clamp(200px, 26%, 380px) + 2 * var(--space-4));
+}

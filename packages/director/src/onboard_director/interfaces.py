@@ -27,7 +27,9 @@ class Speech(Protocol):
 
 
 class Narrator(Protocol):
-    def say(self, text: str) -> Speech: ...
+    def say(self, text: str, *, emotion: str | None = None, intensity: str | None = None) -> Speech:
+        """Speak ``text``. ``emotion``/``intensity`` are optional hints for an avatar's face."""
+        ...
 
 
 class PrintNarrator:
@@ -39,7 +41,7 @@ class PrintNarrator:
     def __init__(self, words_per_minute: float = 165.0) -> None:
         self.wpm = words_per_minute
 
-    def say(self, text: str) -> Speech:
+    def say(self, text: str, *, emotion: str | None = None, intensity: str | None = None) -> Speech:
         import asyncio
 
         print(f"\n🗣  {text}", flush=True)

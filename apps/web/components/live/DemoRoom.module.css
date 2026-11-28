@@ -369,3 +369,9 @@ button.avatarLoading {
 .stage:has(.avatarBackdrop[data-hidden='false']) .screen {
   opacity: 0;
 }
+
+/* Once the screen is shared, reserve a column on the right for the avatar tile so it
+   never covers the shared screen (the screen scales down into the remaining space). */
+.stage:has(.avatarBackdrop[data-hidden='true']) {
+  padding-right: calc(clamp(200px, 26%, 380px) + 2 * var(--space-4));
+}

@@ -40,6 +40,20 @@ logger = logging.getLogger("onboard.director")
 
 EventCallback = Callable[[str, dict[str, Any]], None]
 
+# Time for the screen-share hand-off animation before the first click.
+SCREEN_REVEAL_SECONDS = 0.9
+# Tools that don't touch the screen, and computer actions that only look at it.
+_PASSIVE_TOOLS = {"say", "listen", "end_demo", "type_secret"}
+_PASSIVE_COMPUTER = {"screenshot", "zoom", "wait", "mouse_move", "cursor_position"}
+
+
+def _is_hands_on(name: str, args: dict[str, Any]) -> bool:
+    if name in _PASSIVE_TOOLS:
+        return False
+    if name == "computer":
+        return args.get("action") not in _PASSIVE_COMPUTER
+    return True
+
 _BACKCHANNEL = re.compile(
     r"^(ok(ay)?|yeah|yes|yep|yup|mhm+|mm+|uh[- ]?huh|right|sure|got it|cool|nice|great|i see|"
     r"alright|all right|makes sense|perfect|good|wow|interesting|thanks|thank you)[.!]*$",
@@ -111,6 +125,9 @@ class Director:
         self._system = ""
         self._tools: list[dict[str, Any]] = []
         self._pending_results: list[dict[str, Any]] = []
+        # The call opens face to face; the screen is "shared" right before the first
+        # hands-on action, once the opening lines have been spoken.
+        self._screen_shared = False
 
     # -- audience input ---------------------------------------------------------------
 
@@ -328,6 +345,8 @@ class Director:
     async def _execute(self, block) -> tuple[Any, bool]:
         args = block.input if isinstance(block.input, dict) else {}
         name = block.name
+        if not self._screen_shared and _is_hands_on(name, args):
+            await self._share_screen()
         self.on_event("action", {"tool": name, "input": args})
         call = as_computer_call(block)
         if call:
@@ -400,6 +419,14 @@ class Director:
         return "Session ended.", False
 
     # -- helpers ----------------------------------------------------------------------
+
+    async def _share_screen(self) -> None:
+        """Let the opening lines ("...let me share my screen") finish, then reveal the
+        screen and give the hand-off a moment before the first click."""
+        self._screen_shared = True
+        await self._finish_speaking()
+        self.on_event("share_screen", {})
+        await asyncio.sleep(SCREEN_REVEAL_SECONDS)
 
     def _speak(self, text: str, *, emotion: str | None = None, intensity: str | None = None) -> Speech:
         self.on_event("say", {"text": text})

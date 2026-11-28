@@ -84,35 +84,19 @@ def _human_participants(room: rtc.Room) -> list[rtc.RemoteParticipant]:
     ]
 
 
-_PASSIVE_TOOLS = {"say", "listen", "end_demo", "type_secret"}
-_PASSIVE_COMPUTER = {"screenshot", "zoom", "wait", "mouse_move", "cursor_position"}
-
-
-def _is_hands_on(data: dict) -> bool:
-    tool = data.get("tool")
-    if tool in _PASSIVE_TOOLS:
-        return False
-    if tool == "computer":
-        return (data.get("input") or {}).get("action") not in _PASSIVE_COMPUTER
-    return True
-
-
 def _events(reporter: EventReporter, avatar: AvatarBridge | None):
-    """Director events go to the dashboard; "thinking" only drives the avatar's face."""
-
-    docked = False
+    """Director events go to the dashboard; "thinking" and "share_screen" only drive the
+    avatar (the call opens face to face; share_screen reveals the screen and docks her)."""
 
     def emit(kind: str, data: dict) -> None:
-        nonlocal docked
         if kind == "thinking":
             if avatar:
                 avatar.thinking(bool(data.get("on")))
             return
-        # The avatar greets face to face first; the first real hands-on action (a click,
-        # typing, pointing, opening a page) moves her aside so the shared screen leads.
-        if kind == "action" and avatar and not docked and _is_hands_on(data):
-            docked = True
-            avatar.cue("dock")
+        if kind == "share_screen":
+            if avatar:
+                avatar.cue("dock")
+            return
         reporter.emit(kind, data)
 
     return emit

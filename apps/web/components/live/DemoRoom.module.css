@@ -332,3 +332,40 @@ button.avatarLoading {
     height: 70%;
   }
 }
+
+/* Opening look: a full-body character standing on the stage, not a boxed card (works with a
+   transparent Perxona scene). In the corner she gets a dark "webcam" tile behind her. */
+.avatar {
+  background: radial-gradient(80% 70% at 50% 35%, #2a2f45, #0d0f16 75%);
+}
+
+.avatar.avatarIntro {
+  height: 96%;
+  aspect-ratio: 9 / 14;
+  background: transparent;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.avatar.avatarIntro .avatarLabel {
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  font-size: var(--text-sm);
+  padding: 6px 14px;
+}
+
+.avatarBackdrop {
+  background:
+    radial-gradient(50% 60% at 50% 55%, rgba(120, 130, 255, 0.10), transparent 70%),
+    #15161b;
+}
+
+/* Keep the shared screen fully hidden during the face-to-face opening, then fade it in. */
+.screen {
+  transition: opacity 700ms ease;
+}
+
+.stage:has(.avatarBackdrop[data-hidden='false']) .screen {
+  opacity: 0;
+}

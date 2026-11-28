@@ -133,7 +133,16 @@ export function PerxonaAvatar({
   // cue, sent on the presenter's first hands-on action, reveals the screen share and sends
   // the avatar to the corner.
   const [docked, setDocked] = useState(false);
+  const dockedRef = useRef(false);
   const presenterRef = useRef<Presenter | null>(null);
+
+  // Full body while greeting face to face; half body (a "webcam" shot) in the corner.
+  useEffect(() => {
+    dockedRef.current = docked;
+    if (state === 'ready' || state === 'needs-tap') {
+      presenterRef.current?.updateCameraAngle(docked ? 'halfbody' : 'fullbody');
+    }
+  }, [docked, state]);
 
   // Fallback: reveal the screen after a while even if the cue never comes.
   useEffect(() => {
@@ -296,7 +305,7 @@ export function PerxonaAvatar({
           // No voiceId: the voice is the presenter's own ElevenLabs audio (BYO TTS).
         });
         if (cancelled) return;
-        presenter.updateCameraAngle('halfbody');
+        presenter.updateCameraAngle(dockedRef.current ? 'halfbody' : 'fullbody');
         ready = true;
         setState(unlocked ? 'ready' : 'needs-tap');
         onActive(true);

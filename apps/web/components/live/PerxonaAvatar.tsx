@@ -129,7 +129,18 @@ export function PerxonaAvatar({
   const host = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'needs-tap' | 'off'>('loading');
   const [mood, setMood] = useState<'Idle' | 'Listening' | 'Thinking' | 'Talking'>('Idle');
+  // The call opens face to face (avatar centre stage, screen hidden). The worker's "dock"
+  // cue, sent on the presenter's first hands-on action, reveals the screen share and sends
+  // the avatar to the corner.
+  const [docked, setDocked] = useState(false);
   const presenterRef = useRef<Presenter | null>(null);
+
+  // Fallback: reveal the screen after a while even if the cue never comes.
+  useEffect(() => {
+    if (state !== 'ready' || docked) return;
+    const t = setTimeout(() => setDocked(true), 30_000);
+    return () => clearTimeout(t);
+  }, [state, docked]);
 
   useEffect(() => {
     let cancelled = false;
@@ -205,6 +216,10 @@ export function PerxonaAvatar({
         epoch: number;
         on?: boolean;
       };
+      if (cue.type === 'dock') {
+        if (!cancelled) setDocked(true);
+        return;
+      }
       if (!ready || !el) return;
       if (cue.type === 'interrupt') {
         epoch = Math.max(epoch, cue.epoch);
@@ -308,8 +323,15 @@ export function PerxonaAvatar({
   }, [room]);
 
   if (state === 'off') return null;
+  const intro = !docked;
   return (
-    <div className={styles.avatar} data-mood={mood}>
+    <>
+      {/* Face to face: covers the (already shared) screen until the presenter shares it. */}
+      <div className={styles.avatarBackdrop} data-hidden={!intro} aria-hidden />
+      <div
+        className={intro ? `${styles.avatar} ${styles.avatarIntro}` : styles.avatar}
+        data-mood={mood}
+      >
       <div ref={host} className={styles.avatarHost} />
       {state === 'loading' && <div className={styles.avatarLoading}>Waking up {name}…</div>}
       {state === 'needs-tap' && (
@@ -333,6 +355,7 @@ export function PerxonaAvatar({
                 : 'live'}
         </span>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

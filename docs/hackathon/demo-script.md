@@ -168,3 +168,60 @@ tile when she shares her screen; `setThinking` while Claude reads the
 screen, `setListening` when the customer speaks, `interruptPresentation`
 the instant she is interrupted, and an `emotion` on lines the model marks as
 excited, curious or joyful.
+
+---
+
+## 💼 Business Q&A (market, competitors, model)
+
+**"How big is the market?"** *(don't invent numbers — anchor + bottom-up)*
+> "The closest category is digital adoption — product tours and in-app
+> guidance. It's big enough that SAP bought WalkMe for about 1.5 billion
+> dollars. But we're really replacing something more expensive: the human
+> onboarding call. Every B2B SaaS company with a Customer Success team pays
+> people to share their screen with new customers. That's the budget we go after."
+
+**"Who are your competitors?"**
+> "Three groups, each missing a piece:
+> - **Product tours** — WalkMe, Pendo, Appcues, Whatfix: scripted tooltips.
+>   Someone has to build every tour, and they break when the UI changes.
+> - **AI avatar videos** — Synthesia, HeyGen: a face, but pre-recorded.
+>   You can't ask a question.
+> - **AI support chat** — Intercom Fin and others: they answer, but in text,
+>   and they can't touch the product.
+>
+> Sara is the only one that's live, has a face and a voice, takes real
+> actions in the real product, and can be interrupted. No script to build:
+> you give her a goal."
+
+**"Why now?"**
+> "Three things only became good enough recently: AI that can reliably use a
+> computer, realtime voice that sounds human, and realtime avatars like
+> Perxona that lip-sync in the browser. Put together, a live onboarding call
+> becomes software."
+
+**"How do you make money?"**
+> "Per onboarding session, or a monthly plan per product. It's priced against
+> the cost of a human onboarding call — much cheaper, and it runs 24/7 in any
+> language."
+
+**"What does one session cost you?"**
+> Check the dashboard + Anthropic usage page before demos and quote the real
+> number. If you don't have it: *"A few dollars per session today, mostly the
+> AI model, and it's dropping fast — still far below a person's hour."*
+> (Only say this if you checked.)
+
+**"What's your moat?"**
+> "The hard part isn't the model, it's the live pipeline: human-like mouse
+> movement, interruptions that feel natural, secrets the AI never sees, a
+> fresh desktop per session, and the avatar in sync with voice and actions.
+> And every session teaches us how each product is really used."
+
+**"What are the risks?"**
+> "The AI can click the wrong thing — so it works on a demo account, every
+> session is sandboxed, and it explains what it's doing so the customer
+> stays in control. And cost per session, which falls every few months."
+
+**"Who's your first customer?"**
+> "SaaS companies with a self-serve sign-up and a Customer Success team
+> drowning in onboarding calls. Developer platforms like Perxona are perfect:
+> today Chris onboarded fifty of us in person."

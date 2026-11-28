@@ -28,6 +28,7 @@ from .backend import hoist_images, open_stream, prune_images
 from .screen import ScreenView
 from .tools import (
     COMPUTER_TOOLSET,
+    EMOTIONS,
     as_computer_call,
     computer_action,
     open_url_actions,
@@ -257,6 +258,14 @@ class Director:
         return None
 
     async def _stream_turn(self):
+        # Lets an avatar look thoughtful while the model reads the screen and decides.
+        self.on_event("thinking", {"on": True})
+        try:
+            return await self._stream_turn_inner()
+        finally:
+            self.on_event("thinking", {"on": False})
+
+    async def _stream_turn_inner(self):
         self._cancel_turn = False
         self._pending_results = []
         queue: asyncio.Queue = asyncio.Queue()
@@ -345,7 +354,7 @@ class Director:
     # -- presenter tools -----------------------------------------------------------
 
     async def _tool_say(self, args: dict[str, Any]) -> tuple[Any, bool]:
-        speech = self._speak(_require(args, "text"))
+        speech = self._speak(_require(args, "text"), emotion=args.get("emotion"), intensity=args.get("intensity"))
         if args.get("wait_until_spoken"):
             finished = await speech.wait()
             return ("Spoken." if finished else "You were interrupted while speaking."), False
@@ -392,9 +401,12 @@ class Director:
 
     # -- helpers ----------------------------------------------------------------------
 
-    def _speak(self, text: str) -> Speech:
+    def _speak(self, text: str, *, emotion: str | None = None, intensity: str | None = None) -> Speech:
         self.on_event("say", {"text": text})
-        speech = self.narrator.say(text)
+        if emotion in EMOTIONS:
+            speech = self.narrator.say(text, emotion=emotion, intensity=intensity or "neutral")
+        else:
+            speech = self.narrator.say(text)
         self._speeches.append(speech)
         self._speeches = self._speeches[-8:]
         return speech

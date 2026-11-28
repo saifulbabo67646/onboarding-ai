@@ -6,6 +6,7 @@ import { CenteredPage } from '@/components/site/CenteredPage';
 import { Alert, Avatar, Badge, Button, Field, Input } from '@/components/ui';
 import type { ConnectionDetails, PublicAgent } from '@/lib/types';
 import { DemoRoom } from './DemoRoom';
+import { prewarmAvatar, unlockAvatarAudio } from './PerxonaAvatar';
 import styles from './JoinDemo.module.css';
 
 type Phase = 'form' | 'joining' | 'live' | 'ended';
@@ -34,8 +35,14 @@ export function JoinDemo({
     }
   }, [embedded, phase]);
 
+  // Load the avatar engine while the visitor types their name.
+  useEffect(() => {
+    void prewarmAvatar();
+  }, []);
+
   async function join(e: React.FormEvent) {
     e.preventDefault();
+    unlockAvatarAudio(); // must run inside the click, before any await
     setPhase('joining');
     setError(null);
     const res = await fetch(`/api/demo/${agent.slug}/join`, {

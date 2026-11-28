@@ -28,6 +28,7 @@ from livekit.plugins import deepgram, elevenlabs
 from onboard_director import DemoBrief, Director, DirectorConfig, ModelBackend
 from onboard_sandbox import provider_from_env
 
+from .avatar import AvatarBridge
 from .listening import ListeningConfig, has_words
 from .reporter import EventReporter
 from .screen_share import ScreenShare
@@ -83,6 +84,19 @@ def _human_participants(room: rtc.Room) -> list[rtc.RemoteParticipant]:
     ]
 
 
+def _events(reporter: EventReporter, avatar: AvatarBridge | None):
+    """Director events go to the dashboard; "thinking" only drives the avatar's face."""
+
+    def emit(kind: str, data: dict) -> None:
+        if kind == "thinking":
+            if avatar:
+                avatar.thinking(bool(data.get("on")))
+            return
+        reporter.emit(kind, data)
+
+    return emit
+
+
 @server.rtc_session(agent_name=AGENT_NAME)
 async def entrypoint(ctx: JobContext) -> None:
     meta = json.loads(ctx.job.metadata or "{}")
@@ -114,7 +128,8 @@ async def entrypoint(ctx: JobContext) -> None:
     share = ScreenShare(sandbox, tuple(health["size"]))
     await share.start(ctx.room.local_participant)
 
-    agent = PresenterAgent()
+    avatar = AvatarBridge(ctx.room) if os.environ.get("PERXONA_AVATAR", "1") != "0" else None
+    agent = PresenterAgent(avatar)
     listening = ListeningConfig.from_env()
     session = _voice_session(meta.get("voice") or {}, listening)
     await session.start(
@@ -135,10 +150,10 @@ async def entrypoint(ctx: JobContext) -> None:
     director = Director(
         brief,
         sandbox,
-        LiveKitNarrator(session),
+        LiveKitNarrator(session, avatar),
         client=backend.client(),
         config=_director_config(backend),
-        on_event=reporter.emit,
+        on_event=_events(reporter, avatar),
     )
     agent.attach(director)
 
@@ -148,11 +163,15 @@ async def entrypoint(ctx: JobContext) -> None:
     def _on_transcript(ev) -> None:
         if has_words(ev.transcript, listening.interrupt_min_words):
             asyncio.ensure_future(director.audience_speaking(True))
+            if avatar:
+                avatar.listening(True)
 
     @session.on("user_state_changed")
     def _on_user_state(ev) -> None:
         if ev.new_state != "speaking":
             asyncio.ensure_future(director.audience_speaking(False))
+            if avatar:
+                avatar.listening(False)
 
     @ctx.room.on("participant_disconnected")
     def _on_left(_: rtc.RemoteParticipant) -> None:
@@ -167,7 +186,7 @@ async def entrypoint(ctx: JobContext) -> None:
         logger.exception("director crashed")
         reporter.emit("error", {"message": "director crashed"})
         if _human_participants(ctx.room):
-            await LiveKitNarrator(session).say(
+            await LiveKitNarrator(session, avatar).say(
                 "Sorry, I've run into a technical problem and need to end our session here. "
                 "Thanks so much for your time!"
             ).wait()

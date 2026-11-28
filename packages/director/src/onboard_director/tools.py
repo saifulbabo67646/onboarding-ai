@@ -4,6 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
+# Emotions an avatar face can show (the Perxona Connect set).
+EMOTIONS = [
+    "joy", "excitement", "admiration", "caring", "gratitude", "sadness", "disappointment",
+    "annoyance", "embarrassment", "curiosity", "surprise", "realization", "confusion",
+]
+
 COMPUTER_TOOLSET = {"type": "computer_toolset_20260801"}
 
 COMPUTER_ACTIONS = [
@@ -42,6 +48,13 @@ SAY = define_tool(
     "working while you talk; speech is queued in order.",
     {
         "text": {"type": "string", "description": "What to say. One or two natural sentences."},
+        "emotion": {
+            "type": "string",
+            "enum": EMOTIONS,
+            "description": "Optional: the feeling behind the line; your face on the call shows it. "
+            "Use it when it is genuine (excitement for a reveal, curiosity for a question).",
+        },
+        "intensity": {"type": "string", "enum": ["low", "neutral", "high"], "description": "How strongly."},
         "wait_until_spoken": {
             "type": "boolean",
             "description": "Block until you finish speaking (e.g. before a dramatic reveal). Default false.",

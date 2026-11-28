@@ -4,9 +4,26 @@ import * as schema from './schema';
 
 export type Database = PostgresJsDatabase<typeof schema>;
 
+/**
+ * Connection settings for any Postgres URL, including hosted ones like Neon:
+ * postgres.js does not support `channel_binding` (the login would hang until it times
+ * out), and a PgBouncer pooler in transaction mode cannot keep prepared statements.
+ */
+export function connection(url: string): { url: string; prepare: boolean } {
+  try {
+    const u = new URL(url);
+    u.searchParams.delete('channel_binding');
+    return { url: u.toString(), prepare: !u.hostname.includes('-pooler') };
+  } catch {
+    return { url, prepare: true };
+  }
+}
+
 export function createDb(url: string): { db: Database; close: () => Promise<void> } {
-  const client = postgres(url, {
+  const conn = connection(url);
+  const client = postgres(conn.url, {
     max: Number(process.env.DATABASE_POOL_SIZE ?? 10),
+    prepare: conn.prepare,
     onnotice: () => {},
   });
   return { db: drizzle(client, { schema }), close: () => client.end() };
